@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Real-Time Prediction Dashboard</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        body {
+
+            font-family: Arial;
+            background: #f4f4f4;
+            margin: 20px;
+
+        }
+
+        h2 {
+
+            color: #003366;
+
+        }
+
+        button {
+
+            padding: 10px 20px;
+            background: #0056b3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+
+        }
+
+        button:hover {
+
+            background: #003d80;
+
+        }
+
+        #log {
+
+            background: #111;
+            color: #00ff00;
+            padding: 10px;
+            height: 250px;
+            overflow-y: auto;
+            margin-top: 20px;
+            font-family: monospace;
+
+        }
+
+        .chart-box {
+
+            background: white;
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 10px;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h2>Real-Time Packet Prediction System</h2>
+
+    <button onclick="injectPacket()">
+        Inject Packet
+    </button>
+
+    <div id="log">
+
+        --- Prediction System Ready ---
+
+    </div>
+
+    <div class="chart-box">
+
+        <canvas id="predictionChart"></canvas>
+
+    </div>
+
+<script>
+
+    var socket = io();
+
+    let packetCount = 0;
+
+    // Inject Packet
+    function injectPacket() {
+
+        packetCount++;
+
+        socket.emit('predict_packet', {
+
+            id: packetCount
+
+        });
+
+    }
+
+    // Prediction Chart
+    const ctx =
+        document.getElementById('predictionChart');
+
+    const predictionChart = new Chart(ctx, {
+
+        type: 'line',
+
+        data: {
+
+            labels: [],
+
+            datasets: [
+
+                {
+
+                    label: 'Actual Delay (ms)',
+
+                    data: [],
+
+                    borderColor: 'blue',
+
+                    fill: false,
+
+                    tension: 0.3
+
+                },
+
+                {
+
+                    label: 'Predicted Delay (ms)',
+
+                    data: [],
+
+                    borderColor: 'red',
+
+                    fill: false,
+
+                    tension: 0.3
+
+                }
+
+            ]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    title: {
+
+                        display: true,
+
+                        text: 'Delay in ms'
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+    // Receive Prediction Result
+    socket.on('prediction_result', function(data) {
+
+        // Update Log
+        document.getElementById('log').innerHTML += `
+
+            <br><br>
+
+            ============================
+
+            <br>Packet ID :
+            ${data.packet_id}
+
+            <br>Send Time :
+            ${data.send_time}
+
+            <br>Receive Time :
+            ${data.receive_time}
+
+            <br>Actual Delay :
+            ${data.actual_delay_ms} ms
+
+            <br>Predicted Delay :
+            ${data.predicted_delay_ms} ms
+
+            <br>Prediction Accuracy :
+            ${data.prediction_accuracy} %
+
+            <br>============================
+
+        `;
+
+        // Auto Scroll
+        document.getElementById('log').scrollTop =
+            document.getElementById('log').scrollHeight;
+
+        // Update Chart
+        predictionChart.data.labels.push(
+            "Pkt " + data.packet_id
+        );
+
+        predictionChart.data.datasets[0].data.push(
+            data.actual_delay_ms
+        );
+
+        predictionChart.data.datasets[1].data.push(
+            data.predicted_delay_ms
+        );
+
+        // Keep Last 20 Values
+        if (
+            predictionChart.data.labels.length > 20
+        ) {
+
+            predictionChart.data.labels.shift();
+
+            predictionChart.data.datasets[0].data.shift();
+
+            predictionChart.data.datasets[1].data.shift();
+
+        }
+
+        predictionChart.update();
+
+    });
+
+</script>
+
+</body>
+</html>

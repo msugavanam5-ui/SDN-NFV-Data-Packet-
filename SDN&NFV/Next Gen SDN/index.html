@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TBN Packet Monitor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        .packet-log { height: 300px; overflow-y: scroll; border: 1px solid #ccc; background: #222; color: #0f0; padding: 10px; font-family: monospace; }
+        .stats { font-weight: bold; color: #0056b3; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h2>Next-Gen Infrastructure: Packet Flow</h2>
+    <button onclick="sendPacket()">Inject Packet</button>
+    
+    <div class="stats" id="avg-lat">Avg Latency: 0ms</div>
+    <div class="packet-log" id="log">--- Network Ready ---</div>
+
+    <script>
+        var socket = io();
+        let packetCount = 0;
+        let totalLatency = 0;
+
+        function sendPacket() {
+            packetCount++;
+            socket.emit('send_packet', {id: packetCount, content: "TBN_DATA_BLOCK"});
+            document.getElementById('log').innerHTML += `<br>[TX] Sending Packet #${packetCount}...`;
+        }
+
+        socket.on('receive_packet', function(data) {
+            totalLatency += data.delay_ms;
+            let avg = (totalLatency / data.packet_id).toFixed(2);
+            
+            const log = document.getElementById('log');
+            log.innerHTML += `<br>[RX] Packet #${data.packet_id} Received. Delay: ${data.delay_ms}ms`;
+            document.getElementById('avg-lat').innerText = `Avg Latency: ${avg}ms`;
+            log.scrollTop = log.scrollHeight; // Auto-scroll
+        });
+    </script>
+</body>
+</html>
